@@ -22,6 +22,9 @@ class SpaceTruckerLoadingScreen {
     }
     set loadingUIText(text) {
         this._loadingText = text;
+        if (this._textBlock) {
+            this._textBlock.text = text;
+        }
     }
     constructor(engine) {
         this._totalToLoad = 0.00;
@@ -37,23 +40,30 @@ class SpaceTruckerLoadingScreen {
         textBlock.verticalAlignment = Container.VERTICAL_ALIGNMENT_BOTTOM;
         textBlock.paddingTop = "15%";
 
+        this._textBlock = textBlock;
         this._textContainer.addControl(textBlock);
         this._active = false;
-        engine.runRenderLoop(() => {
+        this._renderLoop = () => {
             if (this._startScene && this._active === true) {
                 this._startScene.scene.render();
             }
-        });
+        };
     }
 
     displayLoadingUI() {
-        this._active = true;        
-        logger.logInfo("Showing loading UI");
+        if (!this._active) {
+            this._active = true;        
+            logger.logInfo("Showing loading UI");
+            this._engine.runRenderLoop(this._renderLoop);
+        }
     }
 
     hideLoadingUI() {
-        logger.logInfo("Hiding loading UI");
-        this._active = false;   
+        if (this._active) {
+            logger.logInfo("Hiding loading UI");
+            this._active = false;
+            this._engine.stopRenderLoop(this._renderLoop);
+        }
     }
 
     onProgressHandler(evt) {
@@ -61,7 +71,7 @@ class SpaceTruckerLoadingScreen {
         this._currentAmountLoaded = evt.loaded || this.currentAmountLoaded;
         this._totalToLoad = evt.total || this.currentAmountLoaded;
         if (this._progressAvailable) {
-            this.loadingUIText = "Loading Space-Truckers: The Video Game... " + ((this._currentAmountLoaded / this._totalToLoad) * 100).toFixed(2);
+            this.loadingUIText = "Loading Space-Truckers: The Video Game... " + ((this._currentAmountLoaded / this._totalToLoad) * 100).toFixed(2) + "%";
         }
         
     }

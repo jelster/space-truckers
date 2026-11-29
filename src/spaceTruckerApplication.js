@@ -97,8 +97,6 @@ class SpaceTruckerApplication {
         this._splashScreen.onReadyObservable.addOnce(() => {
             this.goToOpeningCutscene();
         });
-
-        engine.hideLoadingUI();
     }
 
     run() {
@@ -107,6 +105,10 @@ class SpaceTruckerApplication {
     }
 
     onRender() {
+        if (this._engine.loadingScreen && this._engine.loadingScreen._active) {
+            return;
+        }
+
         // update loop. Inputs are routed to the active state's scene.
         let state = this.currentState;
         const gameTime = this._engine.getDeltaTime() / 1000;
@@ -151,7 +153,7 @@ class SpaceTruckerApplication {
 
     goToMainMenu() {
         this._currentScene?.actionProcessor?.detachControl();
-        if (this._currentScene.scene) {
+        if (this._currentScene?.scene) {
             this._currentScene.scene.dispose();
         }
         this._currentScene = null;
@@ -166,13 +168,14 @@ class SpaceTruckerApplication {
 
     goToRunningState() {
         const queryString = window.location.search;
-        this._currentScene.actionProcessor.detachControl();
+        this._currentScene?.actionProcessor?.detachControl();
         if (queryString.toLowerCase().includes("testdrive")) {
             let routeParam = queryString.substring(queryString.indexOf("route=") + 6);
             let lookupRoute = sampleRoutes[routeParam];
             this.goToDrivingState(lookupRoute);
             return;
         }
+        this._engine.displayLoadingUI();
         this._engine.loadingUIText = "Loading Route Planning...";
         this._routePlanningScene = new SpaceTruckerPlanningScreen(this._engine, this.inputManager, appData);
         this._routePlanningScene.onStateChangeObservable.add((ev, es) => {
@@ -181,6 +184,7 @@ class SpaceTruckerApplication {
                 this.moveNextAppState(AppStates.PLANNING);
                 this._currentScene.actionProcessor.attachControl();
                 this._routePlanningScene.setReadyToLaunchState();
+                this._engine.hideLoadingUI();
                 this._routePlanningScene.routeAcceptedObservable.add(() => {
                     this.goToDrivingState();
                 });

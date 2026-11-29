@@ -22,7 +22,15 @@ const eng = new Engine(canvas, true, {
     lockstepMaxSteps: 5,
     useHighPrecisionFloats: true,
 }, true);
+eng.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2));
 logger.logInfo("Created BJS engine");
+
+canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+}, false);
+canvas.addEventListener("webglcontextrestored", () => {
+    eng.restoreContext();
+}, false);
 
 eng.loadingScreen = new SpaceTruckerLoadingScreen(eng);
 
